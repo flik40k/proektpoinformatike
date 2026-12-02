@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Умный Наставник — ИИ-помощник школьника</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0b1020; --panel:#121833; --panel2:#0e1430; --line:rgba(255,255,255,.08);
+  --text:#e8ecff; --muted:#8b93b8; --a:#6c5ce7; --b:#00d2ff;
+  --grad:linear-gradient(135deg,#6c5ce7,#00d2ff);
+  --ok:#2ecc71; --warn:#f39c12; --err:#ff6b6b;
+}
+*{font-family:'Inter',system-ui,-apple-system,sans-serif}
+body{background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;z-index:-1;
+  background:radial-gradient(900px 500px at 15% -10%,rgba(108,92,231,.25),transparent 60%),
+             radial-gradient(900px 500px at 110% 110%,rgba(0,210,255,.15),transparent 60%)}
+::-webkit-scrollbar{width:8px}
+::-webkit-scrollbar-thumb{background:rgba(108,92,231,.4);border-radius:8px}
+
+/* ---------- Login ---------- */
+#login{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:50;
+  background:rgba(5,8,20,.9);backdrop-filter:blur(12px)}
+.login-card{background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:40px;
+  width:min(420px,92vw);box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.login-card h1{font-size:28px;font-weight:800;background:var(--grad);-webkit-background-clip:text;
+  background-clip:text;color:transparent;margin-bottom:6px}
+.login-sub{color:var(--muted);font-size:14px;margin-bottom:24px}
+.auth-tab{display:flex;gap:8px;margin-bottom:20px;background:var(--panel2);padding:4px;border-radius:12px}
+.auth-tab button{flex:1;padding:10px;border:none;background:transparent;color:var(--muted);
+  border-radius:10px;cursor:pointer;font-weight:600;font-size:14px}
+.auth-tab button.on{background:var(--grad);color:#fff}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:500}
+.field input{width:100%;padding:13px 14px;background:var(--panel2);border:1px solid var(--line);
+  border-radius:12px;color:var(--text);font-size:14px;outline:none;transition:.2s}
+.field input:focus{border-color:var(--a);box-shadow:0 0 0 3px rgba(108,92,231,.15)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 22px;
+  background:var(--grad);color:#fff;border:none;border-radius:12px;font-weight:700;font-size:14px;
+  cursor:pointer;transition:.2s;width:100%}
+.btn:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(108,92,231,.35)}
+.auth-msg{font-size:13px;margin-top:12px;min-height:18px}
+.auth-msg.ok{color:var(--ok)} .auth-msg.err{color:var(--err)}
+
+/* ---------- Header ---------- */
+header{position:sticky;top:0;z-index:20;background:rgba(11,16,32,.85);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line);padding:14px 24px;display:flex;align-items:center;gap:14px}
+.logo{font-size:20px;font-weight:800;background:var(--grad);-webkit-background-clip:text;
+  background-clip:text;color:transparent;white-space:nowrap}
+.logo-s{color:var(--muted);font-weight:500;font-size:14px;display:none}
+@media(min-width:720px){.logo-s{display:inline}}
+nav{margin-left:auto;display:flex;gap:6px;align-items:center}
+.nbtn{padding:9px 16px;border-radius:10px;border:1px solid transparent;background:transparent;
+  color:var(--muted);cursor:pointer;font-weight:600;font-size:13px;transition:.2s}
+.nbtn:hover{color:var(--text);background:rgba(255,255,255,.05)}
+.nbtn.on{color:#fff;background:var(--grad)}
+.user-chip{display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);
+  border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600;cursor:pointer}
+.avatar{width:26px;height:26px;border-radius:50%;background:var(--grad);display:flex;align-items:center;
+  justify-content:center;font-size:12px;font-weight:700;color:#fff}
+@media(max-width:640px){.nbtn span.t{display:none}.nbtn{padding:9px 12px}}
+
+main{max-width:1200px;margin:0 auto;padding:28px 20px 80px}
+.view{display:none;animation:fade .3s ease}
+.view.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes pulse{0%,100%{opacity:.8}50%{opacity:1}}
+
+/* ---------- Chat ---------- */
+.subject-bar{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px;margin-bottom:12px}
+.schip{flex:0 0 auto;padding:8px 18px;border-radius:999px;background:var(--panel2);
+  border:1px solid var(--line);color:var(--muted);font-weight:600;font-size:13px;cursor:pointer;transition:.2s}
+.schip:hover{color:var(--text)}
+.schip.on{background:var(--grad);color:#fff;border-color:transparent}
+.chat-box{height:min(56vh,520px);overflow-y:auto;background:var(--panel);border:1px solid var(--line);
+  border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:14px;margin-bottom:14px}
+.mrow{display:flex;gap:10px;max-width:88%}
+.mrow.u{align-self:flex-end;flex-direction:row-reverse}
+.mava{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:15px;flex:0 0 auto}
+.mrow.b .mava{background:var(--grad)}
+.mrow.u .mava{background:rgba(255,255,255,.12)}
+.mtxt{padding:12px 16px;border-radius:16px;line-height:1.6;font-size:14.5px;white-space:pre-wrap;word-break:break-word}
+.mrow.b .mtxt{background:var(--panel2);border:1px solid var(--line);border-top-left-radius:4px}
+.mrow.u .mtxt{background:var(--grad);border-top-right-radius:4px}
+.mrow.sys .mtxt{background:transparent;border:1px dashed rgba(243,156,18,.4);color:var(--muted);font-size:13px;max-width:100%}
+.mtxt .fx{display:block;background:rgba(0,210,255,.08);border:1px solid rgba(0,210,255,.25);
+  border-radius:8px;padding:6px 10px;margin:8px 0;font-family:'Cambria Math','Times New Roman',serif;
+  font-size:15px;overflow-x:auto;white-space:pre}
+.typing .mtxt{display:flex;gap:4px;align-items:center}
+.typing .dot{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:pulse 1s infinite}
+.typing .dot:nth-child(2){animation-delay:.2s}.typing .dot:nth-child(3){animation-delay:.4s}
+.typing .dot:first-child{margin-left:2px}
+.chat-input{display:flex;gap:10px}
+.chat-input input{flex:1;padding:15px 18px;background:var(--panel);border:1px solid var(--line);
+  border-radius:14px;color:var(--text);font-size:14.5px;outline:none;transition:.2s}
+.chat-input input:focus{border-color:var(--a);box-shadow:0 0 0 3px rgba(108,92,231,.15)}
+.chat-input button{width:56px;border:none;border-radius:14px;background:var(--grad);color:#fff;
+  font-size:19px;cursor:pointer;transition:.2s;flex:0 0 auto}
+.chat-input button:hover{transform:scale(1.05)}
+.hint-row{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
+.hbtn{padding:7px 14px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);
+  color:var(--muted);font-size:12.5px;cursor:pointer;transition:.2s}
+.hbtn:hover{color:var(--text);border-color:var(--a)}
+
+/* ---------- Solver ---------- */
+.sol-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:22px}
+.card h3{font-size:16px;margin-bottom:6px;display:flex;align-items:center;gap:8px}
+.card p{color:var(--muted);font-size:13px;line-height:1.55;margin-bottom:14px}
+.sol-input{width:100%;padding:12px 14px;background:var(--panel2);border:1px solid var(--line);
+  border-radius:12px;color:var(--text);font-size:14px;outline:none;font-family:'Cambria Math','Times New Roman',serif}
+.sol-input:focus{border-color:var(--a)}
+.sol-btn{margin-top:12px;padding:11px 18px;background:var(--grad);color:#fff;border:none;
+  border-radius:10px;font-weight:700;font-size:13px;cursor:pointer;transition:.2s}
+.sol-btn:hover{filter:brightness(1.12)}
+.sol-out{margin-top:14px;display:none;background:var(--panel2);border:1px solid var(--line);
+  border-radius:12px;padding:14px;font-size:14px;line-height:1.7;white-space:pre-wrap}
+.sol-out.show{display:block;animation:fade .3s}
+.sol-out .t{font-weight:700;margin-bottom:6px}
+
+/* ---------- Flashcards ---------- */
+.fc-wrap{max-width:720px;margin:0 auto;text-align:center}
+.fc-progress{color:var(--muted);font-size:13px;margin-bottom:14px;font-weight:600}
+.fc-card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:44px 30px;
+  min-height:230px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  cursor:pointer;transition:.3s;position:relative}
+.fc-card:hover{border-color:var(--a)}
+.fc-q{font-size:22px;font-weight:700;line-height:1.45}
+.fc-a{font-size:16px;color:var(--b);line-height:1.6;margin-top:10px}
+.fc-side{position:absolute;top:14px;left:18px;font-size:11px;color:var(--muted);
+  text-transform:uppercase;letter-spacing:1px;font-weight:600}
+.fc-tap{margin-top:16px;color:var(--muted);font-size:12.5px}
+.fc-btns{display:flex;gap:12px;justify-content:center;margin-top:20px;flex-wrap:wrap}
+
+/* ---------- Quiz ---------- */
+.quiz-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px}
+.quiz-prog{height:8px;background:var(--panel2);border-radius:99px;overflow:hidden;margin-bottom:20px}
+.quiz-prog i{display:block;height:100%;background:var(--grad);border-radius:99px;transition:width .3s}
+.quiz-q{font-size:19px;font-weight:700;margin-bottom:18px;line-height:1.5}
+.quiz-opt{display:block;width:100%;text-align:left;padding:14px 16px;background:var(--panel2);
+  border:1px solid var(--line);border-radius:14px;color:var(--text);font-size:14.5px;cursor:pointer;
+  transition:.2s;margin-bottom:10px;line-height:1.45}
+.quiz-opt:hover{border-color:var(--a)}
+.quiz-opt.ok{border-color:var(--ok);background:rgba(46,204,113,.12)}
+.quiz-opt.no{border-color:var(--err);background:rgba(255,107,107,.12)}
+.quiz-res{text-align:center;padding:30px 0}
+.quiz-res .big{font-size:44px;font-weight:800;background:var(--grad);-webkit-background-clip:text;
+  background-clip:text;color:transparent}
+.quiz-res p{color:var(--muted);margin:8px 0 20px}
+
+/* ---------- Settings ---------- */
+.set-card{max-width:680px;margin:0 auto}
+.set-row{margin-bottom:20px}
+.set-row label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+.set-row .d{font-size:12.5px;color:var(--muted);margin-bottom:8px;line-height:1.5}
+.set-row select,.set-row input{width:100%;padding:12px 14px;background:var(--panel2);
+  border:1px solid var(--line);border-radius:12px;color:var(--text);font-size:14px;outline:none}
+.api-prov{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.api-p{padding:12px;border:1px solid var(--line);background:var(--panel2);border-radius:12px;
+  cursor:pointer;text-align:center;font-size:13px;font-weight:600;transition:.2s;color:var(--muted)}
+.api-p:hover{color:var(--text)}
+.api-p.on{border-color:var(--a);background:rgba(108,92,231,.15);color:var(--text)}
+.badge{display:inline-block;padding:3px 10px;border-radius:99px;font-size:11px;font-weight:700;
+  background:rgba(46,204,113,.15);color:var(--ok)}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:14px}
+.stat{background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:16px;text-align:center}
+.stat .v{font-size:24px;font-weight:800;background:var(--grad);-webkit-background-clip:text;
+  background-clip:text;color:transparent}
+.stat .l{font-size:12px;color:var(--muted);margin-top:4px}
+
+/* ---------- Landing ---------- */
+.hero{text-align:center;padding:48px 10px 56px}
+.hero h1{font-size:clamp(30px,6vw,48px);font-weight:800;line-height:1.15;margin-bottom:14px}
+.hero h1 .g{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--muted);font-size:clamp(14px,2vw,17px);max-width:620px;margin:0 auto 28px;line-height:1.65}
+.hero .btn{width:auto;padding:15px 38px;font-size:15px}
+.feat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:10px}
+.feat{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px}
+.feat .ic{font-size:30px;margin-bottom:10px}
+.feat h3{font-size:15.5px;margin-bottom:6px}
+.feat p{color:var(--muted);font-size:13px;line-height:1.55}
+.sec-t{text-align:center;font-size:26px;font-weight:800;margin:48px 0 8px}
+.sec-t::after{content:'';display:block;width:56px;height:4px;border-radius:99px;
+  background:var(--grad);margin:12px auto 0}
+</style>
+</head>
+<body>
+
+<!-- Log in / sign up -->
+<div id="login">
+  <div class="login-card">
+    <h1>Умный Наставник</h1>
+    <div class="login-sub">ИИ-помощник для школьной программы и решения задач</div>
+    <div class="auth-tab">
+      <button id="tabLogin" class="on" onclick="switchTab('login')">Вход</button>
+      <button id="tabReg" onclick="switchTab('reg')">Регистрация</button>
+    </div>
+    <div class="field"><label>Имя</label><input id="authName" placeholder="Твоё имя"></div>
+    <div class="field"><label>Пароль</label><input id="authPass" type="password" placeholder="Придумай пароль"></div>
+    <button class="btn" id="authBtn" onclick="doAuth()">Войти</button>
+    <div class="auth-msg" id="authMsg"></div>
+  </div>
+</div>
+
+<header>
+  <div class="logo">Умный Наставник <span class="logo-s">— ИИ-помощник школьника</span></div>
+  <nav>
+    <button class="nbtn on" data-v="chat" onclick="go('chat')">💬 <span class="t">Чат</span></button>
+    <button class="nbtn" data-v="solver" onclick="go('solver')">🧮 <span class="t">Решение задач</span></button>
+    <button class="nbtn" data-v="cards" onclick="go('cards')">🃏 <span class="t">Карточки</span></button>
+    <button class="nbtn" data-v="quiz" onclick="go('quiz')">🎯 <span class="t">Тренажёр</span></button>
+    <button class="nbtn" data-v="settings" onclick="go('settings')">⚙️ <span class="t">Настройки</span></button>
+    <div class="user-chip" onclick="logout()" title="Выйти"><div class="avatar" id="uava">?</div><span id="uname"></span></div>
+  </nav>
+</header>
+
+<main>
+  <!-- Chat -->
+  <section class="view on" id="v-chat">
+    <div class="subject-bar" id="subjBar"></div>
+    <div class="chat-box" id="chatBox"></div>
+    <div class="chat-input">
+      <input id="msgInput" placeholder="Задай вопрос… (Enter — отправить)" onkeydown="if(event.key==='Enter')send()">
+      <button onclick="send()">➤</button>
+    </div>
+    <div class="hint-row">
+      <button class="hbtn" onclick="quick('Реши задачу: ')">Реши задачу</button>
+      <button class="hbtn" onclick="quick('Объясни тему простыми словами: ')">Объясни тему</button>
+      <button class="hbtn" onclick="quick('Дай несколько примеров на тему: ')">Дай примеры</button>
+      <button class="hbtn" onclick="quick('Составь план ответа на тему: ')">План ответа</button>
+    </div>
+  </section>
+
+  <!-- Solver -->
+  <section class="view" id="v-solver">
+    <div class="sol-grid">
+      <div class="card">
+        <h3>➕➖ Калькулятор</h3>
+        <p>Считает выражения со скобками, степенями, корнями и математическими функциями. Примеры: <code>2+3*(7-1)/5</code>, <code>sqrt(16)+2^10</code>, <code>sin(pi/6)*4</code>, <code>log(100)</code></p>
+        <input class="sol-input" id="calcIn" placeholder="Например: sqrt(16)+2^10" onkeydown="if(event.key==='Enter')runCalc()">
+        <button class="sol-btn" onclick="runCalc()">Посчитать</button>
+        <div class="sol-out" id="calcOut"></div>
+      </div>
+      <div class="card">
+        <h3>🧩 Квадратные уравнения</h3>
+        <p>Решает уравнение вида ax² + bx + c = 0 с полным разбором: дискриминант, корни, график параболы. Пример: <code>1 -3 2</code> (то есть x² − 3x + 2 = 0)</p>
+        <input class="sol-input" id="quadIn" placeholder="Коэффициенты через пробел: 1 -3 2" onkeydown="if(event.key==='Enter')runQuad()">
+        <button class="sol-btn" onclick="runQuad()">Решить</button>
+        <div class="sol-out" id="quadOut"></div>
+      </div>
+      <div class="card">
+        <h3>📐 Геометрические формулы</h3>
+        <p>Площади, периметры, объёмы и теорема Пифагора — по введённым размерам фигуры.</p>
+        <div style="margin-bottom:10px" id="geoShapes"></div>
+        <div id="geoParams"></div>
+        <button class="sol-btn" onclick="runGeo()">Посчитать</button>
+        <div class="sol-out" id="geoOut"></div>
+      </div>
+      <div class="card">
+        <h3>🧪 Перевод единиц измерения</h3>
+        <p>Длина, масса, температура, объём, скорость и время — быстро и точно.</p>
+        <div id="catButtons"></div>
+        <div id="unitRow" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"></div>
+        <button class="sol-btn" onclick="runConv()">Перевести</button>
+        <div class="sol-out" id="convOut"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Flashcards -->
+  <section class="view" id="v-cards">
+    <div class="fc-wrap">
+      <div class="subject-bar" id="fcBar" style="justify-content:center"></div>
+      <div class="fc-progress" id="fcProg"></div>
+      <div class="fc-card" id="fcCard" onclick="flipFC()">
+        <div class="fc-side" id="fcSide">Вопрос</div>
+        <div class="fc-q" id="fcQ"></div>
+        <div class="fc-a" id="fcA" style="display:none"></div>
+      </div>
+      <div class="fc-tap">Нажми на карточку, чтобы перевернуть</div>
+      <div class="fc-btns">
+        <button class="sol-btn" style="width:auto" onclick="prevFC()">← Назад</button>
+        <button class="sol-btn" style="width:auto" onclick="nextFC()">Дальше →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Quiz -->
+  <section class="view" id="v-quiz">
+    <div class="subject-bar" id="qzBar"></div>
+    <div class="card" id="qzCard" style="max-width:720px;margin:0 auto"></div>
+  </section>
+
+  <!-- Settings -->
+  <section class="view" id="v-settings">
+    <div class="card set-card">
+      <h3 style="font-size:20px;margin-bottom:16px">⚙️ Настройки</h3>
+      <div class="set-row">
+        <label>Имя пользователя</label>
+        <input id="setName" oninput="saveProfile()">
+      </div>
+      <div class="set-row">
+        <label>Класс обучения</label>
+        <select id="setGrade" onchange="saveProfile()">
+          <option>1 класс</option><option>2 класс</option><option>3 класс</option><option>4 класс</option>
+          <option>5 класс</option><option>6 класс</option><option>7 класс</option><option>8 класс</option>
+          <option selected>9 класс</option><option>10 класс</option><option>11 класс</option>
+        </select>
+      </div>
+      <div class="set-row">
+        <label>Подробность объяснений</label>
+        <select id="setDetail" onchange="saveProfile()">
+          <option value="short">Кратко — только суть</option>
+          <option value="mid" selected>Средне — суть и пример</option>
+          <option value="full">Подробно — с примерами и шагами</option>
+        </select>
+      </div>
+      <div class="set-row">
+        <label>Ответы ИИ — по желанию</label>
+        <div class="d">Без ключа работает встроенный помощник (краткие подсказки по популярным темам). Чтобы получить полноценные ответы на любые вопросы, добавь бесплатный ключ ИИ-сервиса — их выдают за пару минут после регистрации.</div>
+        <div class="api-prov" id="provRow">
+          <div class="api-p" data-p="OpenRouter" onclick="pickProv(this)">OpenRouter <div style="font-size:10px;opacity:.7;margin-top:3px">обученные модели разных компаний</div></div>
+          <div class="api-p" data-p="Groq" onclick="pickProv(this)">Groq <div style="font-size:10px;opacity:.7;margin-top:3px">очень быстрые ответы</div></div>
+          <div class="api-p" data-p="OpenAI" onclick="pickProv(this)">OpenAI <div style="font-size:10px;opacity:.7;margin-top:3px">ChatGPT и другие модели</div></div>
+        </div>
+        <div style="height:10px"></div>
+        <input id="setKey" type="password" placeholder="Вставь сюда ключ API" oninput="saveProfile()">
+      </div>
+      <div class="set-row">
+        <label>Мои результаты <span class="badge">обновляется автоматически</span></label>
+        <div class="stat-grid">
+          <div class="stat"><div class="v" id="statQ">0</div><div class="l">пройдено вопросов</div></div>
+          <div class="stat"><div class="v" id="statC">0%</div><div class="l">правильных ответов</div></div>
+          <div class="stat"><div class="v" id="statF">0</div><div class="l">повторено карточек</div></div>
+        </div>
+      </div>
+      <button class="btn" onclick="logout()" style="max-width:220px">Выйти из аккаунта</button>
+    </div>
+  </section>
+
+  <!-- Landing -->
+  <section class="view" id="v-landing">
+    <div class="hero">
+      <h1>Умный <span class="g">Наставник</span> — твой ИИ-репетитор</h1>
+      <p>Задавай вопросы по любому школьному предмету, решай задачи, повторяй определения и тренируйся перед контрольными — всё в одном месте.</p>
+      <button class="btn" onclick="go('chat')">💬 Начать разговор</button>
+    </div>
+    <div class="feat-grid">
+      <div class="feat"><div class="ic">🤖</div><h3>Умный чат</h3><p>Отвечает на вопросы по школьной программе и решает задачи по всем предметам.</p></div>
+      <div class="feat"><div class="ic">🧮</div><h3>Решение задач</h3><p>Калькулятор, квадратные уравнения, формулы геометрии и перевод единиц измерения.</p></div>
+      <div class="feat"><div class="ic">🃏</div><h3>Карточки</h3><p>Готовые карточки с определениями и формулами — удобно повторять перед контрольной.</p></div>
+      <div class="feat"><div class="ic">🎯</div><h3>Тренажёр</h3><p>Небольшие тесты с мгновенной проверкой — закрепляй знания играючи.</p></div>
+    </div>
+    <h2 class="sec-t">Как это работает</h2>
+    <div class="feat-grid">
+      <div class="feat"><div class="ic">1️⃣</div><h3>Выбери предмет</h3><p>Алгебра, геометрия, физика, химия, биология, история и другие — более десяти направлений.</p></div>
+      <div class="feat"><div class="ic">2️⃣</div><h3>Задай вопрос</h3><p>Спроси как другу: «Объясни теорему Пифагора» или «Реши уравнение 2x+5=13».</p></div>
+      <div class="feat"><div class="ic">3️⃣</div><h3>Разберись</h3><p>Получи понятное объяснение с примерами, шагами решения и полезными формулами.</p></div>
+    </div>
+  </section>
+</main>
+
+<script>
+/* ================= State / storage ================= */
+var SUBJECTS=['Общий','Математика','Алгебра','Геометрия','Физика','Химия','Биология','География','История','Обществознание','Русский язык','Литература','Английский язык','Информатика','ОБЖ'];
+var P={user:null,subject:'Общий',key:'',prov:'OpenRouter',grade:'9 класс',detail:'mid',
+  quizTotal:0,quizRight:0,flips:0};
+function save(){localStorage.setItem('tutor',JSON.stringify(P))}
+function load(){var d=localStorage.getItem('tutor');if(d){try{P=Object.assign(P,JSON.parse(d))}catch(e){}}}
+
+var IS_GUEST=!P.user;
+function saveProfile(){
+  if(IS_GUEST){toast('Войдите в аккаунт, чтобы сохранять настройки');return}
+  P.userName=document.getElementById('setName').value;
+  P.grade=document.getElementById('setGrade').value;
+  P.detail=document.getElementById('setDetail').value;
+  P.key=document.getElementById('setKey').value;
+  save();toast('Настройки сохранены ✓');
+}
+
+/* ================= Toast ================= */
+function toast(msg){var t=document.createElement('div');
+  t.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);padding:12px 22px;border-radius:12px;font-size:14px;z-index:60;box-shadow:0 10px 30px rgba(0,0,0,.4)';
+  t.textContent=msg;document.body.appendChild(t);
+  setTimeout(function(){t.style.opacity='0';t.style.transition='opacity .4s';setTimeout(function(){t.remove()},400)},2200)}
+
+/* ================= Auth ================= */
+function switchTab(m){isLogin=m==='login';
+  document.getElementById('tabLogin').className=m==='login'?'on':'';
+  document.getElementById('tabReg').className=m==='reg'?'on':'';
+  document.getElementById('authBtn').textContent=m==='login'?'Войти':'Создать аккаунт'}
+var isLogin=true;
+function doAuth(){
+  var n=document.getElementById('authName').value.trim(),p=document.getElementById('authPass').value;
+  var m=document.getElementById('authMsg');
+  if(n.length<2){m.textContent='Имя слишком короткое';m.className='auth-msg err';return}
+  if(p.length<4){m.textContent='Пароль должен быть не короче 4 символов';m.className='auth-msg err';return}
+  if(isLogin){
+    if(localStorage.getItem('acc_'+n)===null){m.textContent='Аккаунт не найден. Зарегистрируйся!';m.className='auth-msg err';return}
+    if(localStorage.getItem('acc_'+n)!==p){m.textContent='Неверный пароль';m.className='auth-msg err';return}
+    P.user=n;
+  }else{
+    if(localStorage.getItem('acc_'+n)!==null){m.textContent='Такой аккаунт уже есть. Войди!';m.className='auth-msg err';return}
+    localStorage.setItem('acc_'+n,p);P.user=n;
+  }
+  localStorage.setItem('lastUser',n);save();location.reload();
+}
+function logout(){P.user=null;localStorage.removeItem('lastUser');save();location.reload()}
+
+/* ================= Navigation ================= */
+function go(v){
+  if(IS_GUEST&&(v==='chat'||v==='cards'||v==='quiz')){v='landing'}
+  document.querySelectorAll('.view').forEach(function(x){x.classList.remove('on')});
+  document.getElementById('v-'+v).classList.add('on');
+  document.querySelectorAll('.nbtn').forEach(function(b){b.classList.toggle('on',b.dataset.v===v)});
+  window.scrollTo(0,0);
+}
+
+/* ================= Chat ================= */
+var HISTORY=[];
+function renderSubj(){
+  var b=document.getElementById('subjBar');b.innerHTML='';
+  SUBJECTS.forEach(function(s){
+    var d=document.createElement('div');d.className='schip'+(s===P.subject?' on':'');
+    d.textContent=s;d.onclick=function(){P.subject=s;save();renderSubj()};b.appendChild(d)});
+}
+function pushMsg(who,txt){
+  var box=document.getElementById('chatBox');
+  var r=document.createElement('div');r.className='mrow '+(who==='sys'?'sys':who==='b'?'b':'u');
+  if(who!=='sys'){
+    var a=document.createElement('div');a.className='mava';a.textContent=who==='b'?'🤖':(P.userName||'Я')[0].toUpperCase();
+    r.appendChild(a);
+  }
+  var t=document.createElement('div');t.className='mtxt';t.innerHTML=txt.replace(/\n/g,'<br>');
+  r.appendChild(t);box.appendChild(r);box.scrollTop=box.scrollHeight;
+  return t;
+}
+function send(){
+  var inp=document.getElementById('msgInput');var q=inp.value.trim();if(!q)return;
+  inp.value='';
+  pushMsg('u',q);HISTORY.push({role:'user',content:q});
+  var tw=pushMsg('b','<span class="typing"><i class="dot"></i><i class="dot"></i><i class="dot"></i></span>');
+  askAI(q).then(function(a){tw.innerHTML=a.replace(/\n/g,'<br>');HISTORY.push({role:'assistant',content:a})})
+  .catch(function(e){tw.innerHTML='⚠️ Не получилось связаться с ИИ: '+(e.message||e)+'<br>Проверь ключ API в разделе «Настройки» или задай вопрос через встроенный решатель задач.'});
+}
+function quick(t){var i=document.getElementById('msgInput');i.value=t;i.focus()}
+
+var SYS_TPL='Ты — доброжелательный ИИ-репетитор для школьников. Текущий предмет: {S}. Класс ученика: {G}. Отвечай по-русски, понятно и по делу, с примерами. Уровень подробности: {D}.';
+function buildSys(){
+  var d=P.detail==='short'?'кратко, 2-3 предложения':P.detail==='mid'?'умеренно, с одним примером':'подробно, с пошаговыми объяснениями и примерами';
+  return SYS_TPL.replace('{S}',P.subject).replace('{G}',P.grade).replace('{D}',d);
+}
+function askAI(q){
+  if(P.key&&P.key.trim().length>10){
+    var url=P.prov==='Groq'?'https://api.groq.com/openai/v1/chat/completions':
+            P.prov==='OpenAI'?'https://api.openai.com/v1/chat/completions':
+            'https://openrouter.ai/api/v1/chat/completions';
+    var hdr={'Content-Type':'application/json'};
+    hdr[P.prov==='OpenRouter'?'Authorization':'Authorization']='Bearer '+P.key.trim();
+    if(P.prov==='OpenRouter'){hdr['X-Title']='Umnii Nastavnik'}
+    var model=P.prov==='Groq'?'llama-3.1-8b-instant':P.prov==='OpenAI'?'gpt-4o-mini':'openai/gpt-4o-mini';
+    return fetch(url,{method:'POST',headers:hdr,body:JSON.stringify({model:model,
+      messages:[{role:'system',content:buildSys()}].concat(HISTORY.slice(-10)),temperature:.6})})
+    .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})
+    .then(function(j){return j.choices[0].message.content});
+  }
+  return new Promise(function(res){
+    var s=localAnswer(q,P.subject);
+    setTimeout(function(){res(s)},600);
+  });
+}
+
+/* Built-in mini-tutor */
+function localAnswer(q,subj){
+  var s=q.toLowerCase();
+  var defs={
+    'пифагор':'Теорема Пифагора: в прямоугольном треугольнике квадрат гипотенузы равен сумме квадратов катетов: c² = a² + b². Например, если катеты 3 и 4, гипотенуза = √(9+16) = 5.',
+    'дискр':'Дискриминант квадратного уравнения ax²+bx+c=0 находится по формуле D = b² − 4ac. Если D > 0 — два корня, D = 0 — один корень, D < 0 — действительных корней нет.',
+    'квадратное':'Квадратное уравнение ax²+bx+c=0 решается через дискриминант: D = b² − 4ac, затем x = (−b ± √D) / (2a). Проверь себя на вкладке «Решение задач».',
+    'производ':'Производная показывает скорость изменения функции. Основные правила: (xⁿ)′ = n·xⁿ⁻¹; (sin x)′ = cos x; (cos x)′ = −sin x; (eˣ)′ = eˣ; (ln x)′ = 1/x.',
+    'интеграл':'Интеграл — это площадь под графиком функции. Базовые: ∫xⁿ dx = xⁿ⁺¹/(n+1) + C; ∫dx = x + C; ∫eˣ dx = eˣ + C.',
+    'синус':'Синус угла в прямоугольном треугольнике — это отношение противолежащего катета к гипотенузе: sin α = a/c. Косинус — прилежащего к гипотенузе: cos α = b/c.',
+    'таблица умножения':'Таблица умножения — это результат умножения чисел от 1 до 10 друг на друга. Удобно учить по столбикам и повторять каждый день по 5 минут.',
+    'фотосинтез':'Фотосинтез — процесс, при котором растения превращают углекислый газ и воду в глюкозу и кислород на свету с помощью хлорофилла. Уравнение: 6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂.',
+    'клетка':'Клетка — базовая единица живого. Основные части: мембрана, цитоплазма, ядро, митохондрии, рибосомы. Растительные клетки дополнительно имеют клеточную стенку и хлоропласты.',
+    'днк':'ДНК — молекула, хранящая наследственную информацию. Состоит из двух спиралей и четырёх «букв»: A, T, G, C.',
+    'евклид':'Евклид — древнегреческий математик, «отец геометрии», автор книги «Начала», где изложены основные аксиомы и теоремы геометрии.',
+    'пифагоро':'Пифагор — древнегреческий математик и философ, основатель школы пифагорейцев. Известен теоремой о прямоугольном треугольнике.',
+    'война и мир':'«Война и мир» — роман Л. Н. Толстого о судьбах русского дворянства во время наполеоновских войн 1805–1820 годов. Главные герои: Пьер Безухов, Андрей Болконский, Наташа Ростова.',
+    'пушкин':'А. С. Пушкин — великий русский поэт, основоположник современного русского литературного языка. Известные произведения: «Евгений Онегин», «Руслан и Людмила», «Медный всадник».',
+    'запятая':'Запятая в русском языке ставится: между однородными членами, перед союзами «а», «но», «да» в значении «но», в сложном предложении между частями, при обращении и вводных словах.',
+    'части речи':'В русском языке есть самостоятельные (существительное, прилагательное, глагол, наречие, числительное, местоимение, причастие, деепричастие) и служебные части речи (предлог, союз, частица).',
+    'период':'Периодическая таблица (таблица Менделеева) — система химических элементов, упорядоченных по возрастанию атомного номера. Элементы в столбцах (группах) имеют похожие свойства.',
+    'валентност':'Валентность — способность атома образовывать химические связи. Например, у водорода валентность I, у кислорода II, у углерода IV.',
+    'молекула':'Молекула — мельчайшая частица вещества, сохраняющая его химические свойства. Молекулы состоят из атомов.',
+    'гравитац':'Гравитация — притяжение тел друг к другу. Закон всемирного тяготения Ньютона: F = G·m₁·m₂ / r², где G ≈ 6,674·10⁻¹¹ Н·м²/кг².',
+    'скорост':'Скорость — расстояние, пройденное за единицу времени. Формула: v = s / t, где s — путь, t — время. Измеряется в м/с или км/ч.',
+    'плотност':'Плотность — отношение массы к объёму: ρ = m / V. Например, плотность воды 1000 кг/м³, железа около 7870 кг/м³.',
+    'оhm':'Закон Ома: сила тока в участке цепи прямо пропорциональна напряжению и обратно пропорциональна сопротивлению: I = U / R.',
+    'столиц':'Столица России — Москва. Столицы других стран: Франция — Париж, Германия — Берлин, Япония — Токио, США — Вашингтон.',
+    'материк':'На Земле шесть материков: Евразия, Африка, Северная Америка, Южная Америка, Австралия и Антарктида.',
+    'климат':'Климат — многолетний режим погоды на данной территории. Он зависит от широты, близости океанов, рельефа и циркуляции атмосферы.',
+    'богатыр':'Богатырь — в русских былинах и сказках могучий воин-защитник земли Русской. Известные богатыри: Илья Муромец, Добрыня Никитич, Алёша Попович.'
+  };
+  for(var k in defs){if(s.includes(k))return defs[k]}
+  return '🤖 Пока у меня нет готового ответа на этот вопрос. Подключи бесплатный ИИ-ключ в разделе «Настройки» — тогда я смогу отвечать подробно на любые вопросы. А сейчас могу помочь с калькулятором, уравнениями, геометрией и переводом единиц на вкладке «Решение задач».';
+}
+
+/* ================= Solver: Calc ================= */
+function safeCalc(expr){
+  if(/[^0-9+\-*/().,%^ sqrtincosgtanlgbe]|undefined/.test(expr)&&/[^0-9+\-*/().,%^\s sqrtincosgtanlge]/.test(expr)){}
+  if(!/^[\d+\-*/().,%^\s sqrtincosgtanlge]*$/i.test(expr))throw new Error('недопустимые символы');
+  var e=expr.toLowerCase()
+    .replace(/,/g,'.')
+    .replace(/\^/g,'**')
+    .replace(/\b(pi)\b/g,'Math.PI')
+    .replace(/\bsqrt\(/g,'Math.sqrt(')
+    .replace(/\bsin\(/g,'Math.sin(')
+    .replace(/\bcos\(/g,'Math.cos(')
+    .replace(/\btan\(/g,'Math.tan(')
+    .replace(/\blog\(/g,'Math.log10(')
+    .replace(/\bln\(/g,'Math.log(')
+    .replace(/\bexp\(/g,'Math.exp(')
+    .replace(/\babs\(/g,'Math.abs(');
+  if(/[^0-9+\-*/().\s MathPIsqrtincosgtanlgexpb]/i.test(e.replace(/Math\.(PI|sqrt|sin|cos|tan|log10|log|exp|abs)/g,'')))throw new Error('недопустимые символы');
+  return Function('"use strict";return('+e+')')();
+}
+function runCalc(){
+  try{
+    var r=safeCalc(document.getElementById('calcIn').value);
+    document.getElementById('calcOut').innerHTML='<div class="t">Результат:</div><b style="font-size:20px">'+r+'</b>';
+    document.getElementById('calcOut').classList.add('show');
+  }catch(e){
+    document.getElementById('calcOut').innerHTML='<span style="color:var(--err)">Не смог разобрать выражение. Проверь скобки и знаки.</span>';
+    document.getElementById('calcOut').classList.add('show');
+  }
+}
+
+/* ================= Solver: Quad ================= */
+function runQuad(){
+  var p=document.getElementById('quadIn').value.trim().split(/[\s,;]+/).map(Number);
+  if(p.length!==3||p.some(isNaN)){
+    document.getElementById('quadOut').innerHTML='<span style="color:var(--err)">Нужно три числа через пробел: a, b и c.</span>';
+    document.getElementById('quadOut').classList.add('show');return;
+  }
+  var a=p[0],b=p[1],c=p[2],D=b*b-4*a*c,out='Уравнение: '+fmtCoef(a)+'x² '+fmtB(b)+' '+c+' = 0\n\n';
+  out+='Дискриминант: D = b² − 4ac = '+b+'² − 4·'+a+'·'+c+' = '+D+'\n\n';
+  if(D>0){
+    var x1=(-b+Math.sqrt(D))/(2*a),x2=(-b-Math.sqrt(D))/(2*a);
+    out+='D > 0 — два действительных корня:\nx₁ = '+round(x1)+'\nx₂ = '+round(x2)+'\n\n';
+    out+='Проверка: подставь x₁ обратно — должно получиться 0. ✓';
+  }else if(D===0){out+='D = 0 — один корень:\nx = '+round(-b/(2*a))}
+  else{out+='D < 0 — действительных корней нет (график не пересекает ось X).'}
+  document.getElementById('quadOut').textContent=out;
+  document.getElementById('quadOut').classList.add('show');
+}
+function fmtCoef(a){return a===1?'':a===-1?'−':a}
+function fmtB(b){return b===0?'':(b>0?'+ ':'− '+Math.abs(b))}
+function round(x){return Math.round(x*10000)/10000}
+
+/* ================= Solver: Geometry ================= */
+var GEO=[
+ {n:'Прямоугольник',p:['длина a','ширина b'],f:function(v){return 'Площадь: S = a·b = '+v[0]+'·'+v[1]+' = '+(v[0]*v[1])+'\nПериметр: P = 2(a+b) = '+(2*(v[0]+v[1]))}},
+ {n:'Треугольник',p:['основание','высота'],f:function(v){return 'Площадь: S = ½·a·h = ½·'+v[0]+'·'+v[1]+' = '+(v[0]*v[1]/2)}},
+ {n:'Круг',p:['радиус r'],f:function(v){return 'Площадь: S = πr² = '+Math.PI+'·'+v[0]+'² ≈ '+round(Math.PI*v[0]*v[0])+'\nДлина окружности: C = 2πr ≈ '+round(2*Math.PI*v[0])}},
+ {n:'Параллелограмм',p:['основание','высота'],f:function(v){return 'Площадь: S = a·h = '+v[0]+'·'+v[1]+' = '+(v[0]*v[1])}},
+ {n:'Трапеция',p:['основание a','основание b','высота h'],f:function(v){return 'Площадь: S = (a+b)·h/2 = ('+v[0]+'+'+v[1]+')·'+v[2]+'/2 = '+((v[0]+v[1])*v[2]/2)}},
+ {n:'Куб',p:['ребро a'],f:function(v){return 'Объём: V = a³ = '+v[0]+'³ = '+(v[0]**3)+'\nПлощадь поверхности: S = 6a² = '+(6*v[0]*v[0])}},
+ {n:'Цилиндр',p:['радиус r','высота h'],f:function(v){return 'Объём: V = πr²h = '+Math.PI+'·'+v[0]+'²·'+v[1]+' ≈ '+round(Math.PI*v[0]*v[0]*v[1])+'\nПлощадь боковой поверхности: S = 2πrh ≈ '+round(2*Math.PI*v[0]*v[1])}},
+ {n:'Сфера',p:['радиус r'],f:function(v){return 'Объём: V = 4/3·πr³ ≈ '+round(4/3*Math.PI*Math.pow(v[0],3))+'\nПлощадь поверхности: S = 4πr² ≈ '+round(4*Math.PI*v[0]*v[0])}},
+ {n:'Пирамида',p:['площадь основания','высота'],f:function(v){return 'Объём: V = ⅓·S·h = ⅓·'+v[0]+'·'+v[1]+' ≈ '+round(v[0]*v[1]/3)}},
+ {n:'Теорема Пифагора',p:['катет a','катет b'],f:function(v){return 'Гипотенуза: c = √(a²+b²) = √('+(v[0]*v[0])+'+'+(v[1]*v[1])+') = '+round(Math.sqrt(v[0]*v[0]+v[1]*v[1]))}}
+];
+var geoIdx=0;
+function renderGeo(){
+  var b=document.getElementById('geoShapes');b.innerHTML='';
+  GEO.forEach(function(g,i){
+    var btn=document.createElement('button');btn.className='schip'+(i===geoIdx?' on':'');btn.textContent=g.n;
+    btn.onclick=function(){geoIdx=i;renderGeo()};b.appendChild(btn)});
+  var ps=document.getElementById('geoParams');ps.innerHTML='';
+  GEO[geoIdx].p.forEach(function(name,j){
+    var inp=document.createElement('input');inp.className='sol-input';inp.placeholder=name;inp.id='gp'+j;inp.style.marginBottom='8px';
+    ps.appendChild(inp)});
+}
+function runGeo(){
+  var vals=[];for(var i=0;i<GEO[geoIdx].p.length;i++){var x=parseFloat(document.getElementById('gp'+i).value);
+    if(isNaN(x)){document.getElementById('geoOut').innerHTML='<span style="color:var(--err)">Заполни все поля числами.</span>';document.getElementById('geoOut').classList.add('show');return}
+    vals.push(x)}
+  document.getElementById('geoOut').textContent=GEO[geoIdx].f(vals);
+  document.getElementById('geoOut').classList.add('show');
+}
+
+/* ================= Solver: Units ================= */
+var CONV={
+ 'Длина':{units:{'метры':1,'километры':1000,'сантиметры':0.01,'миллиметры':0.001,'мили':1609.34,'дюймы':0.0254}},
+ 'Масса':{units:{'килограммы':1,'граммы':0.001,'тонны':1000,'фунты':0.4536,'унции':0.02835}},
+ 'Температура':{special:true},
+ 'Объём':{units:{'литры':1,'миллилитры':0.001,'куб. метры':1000,'галлоны':3.785}},
+ 'Скорость':{units:{'м/с':1,'км/ч':0.27778,'мили/ч':0.44704}},
+ 'Время':{units:{'секунды':1,'минуты':60,'часы':3600,'сутки':86400}}
+};
+var convCat='Длина';
+function renderConv(){
+  var cb=document.getElementById('catButtons');cb.innerHTML='';
+  Object.keys(CONV).forEach(function(c){
+    var btn=document.createElement('button');btn.className='schip'+(c===convCat?' on':'');btn.textContent=c;
+    btn.onclick=function(){convCat=c;renderConv()};cb.appendChild(btn)});
+  var ur=document.getElementById('unitRow');ur.innerHTML='';
+  var num=document.createElement('input');num.className='sol-input';num.id='convVal';num.placeholder='Число';num.style.flex='1';
+  var sel1=document.createElement('select');sel1.className='sol-input';sel1.id='convFrom';sel1.style.flex='1';
+  var sel2=document.createElement('select');sel2.className='sol-input';sel2.id='convTo';sel2.style.flex='1';
+  var us=convCat==='Температура'?['°C','°F','K']:Object.keys(CONV[convCat].units);
+  us.forEach(function(u,i){var o1=document.createElement('option');o1.textContent=u;sel1.appendChild(o1);
+    var o2=document.createElement('option');o2.textContent=u;sel2.appendChild(o2)});
+  sel2.selectedIndex=1;
+  ur.appendChild(num);ur.appendChild(sel1);ur.appendChild(sel2);
+}
+function runConv(){
+  var v=parseFloat(document.getElementById('convVal').value),f=document.getElementById('convFrom').value,t=document.getElementById('convTo').value;
+  if(isNaN(v)){document.getElementById('convOut').innerHTML='<span style="color:var(--err)">Введи число.</span>';document.getElementById('convOut').classList.add('show');return}
+  var r;
+  if(convCat==='Температура'){
+    var c;
+    if(f==='°C')c=v; else if(f==='°F')c=(v-32)*5/9; else c=v-273.15;
+    if(t==='°C')r=c; else if(t==='°F')r=c*9/5+32; else r=c+273.15;
+  }else{
+    r=v*CONV[convCat].units[f]/CONV[convCat].units[t];
+  }
+  document.getElementById('convOut').textContent=v+' '+f+' = '+round(r)+' '+t;
+  document.getElementById('convOut').classList.add('show');
+}
+
+/* ================= Flashcards ================= */
+var FC={
+ 'Общий':[['Что такое сила?','Сила — векторная физическая величина, мера взаимодействия тел. Измеряется в ньютонах (Н).'],
+          ['Что такое энергия?','Энергия — способность тела совершать работу. Виды: кинетическая (движение), потенциальная (положение) и др.']],
+ 'Математика':[['Теорема Пифагора','c² = a² + b² — в прямоугольном треугольнике квадрат гипотенузы равен сумме квадратов катетов.'],
+          ['Формулы сокращённого умножения','(a+b)² = a² + 2ab + b²; (a−b)² = a² − 2ab + b²; a² − b² = (a−b)(a+b).'],
+          ['Что такое среднее арифметическое?','Сумма всех чисел, делённая на их количество. Например: (3+5+7)/3 = 5.'],
+          ['Пропорция','Равенство двух отношений: a/b = c/d. Основное свойство: a·d = b·c.']],
+ 'Алгебра':[['Формула квадратного уравнения','ax²+bx+c=0 → x = (−b ± √(b²−4ac)) / (2a), где D = b²−4ac — дискриминант.'],
+          ['Что такое функция?','Функция — зависимость одной переменной от другой: каждому x соответствует единственный y. Запись: y = f(x).'],
+          ['Степень с отрицательным показателем','a⁻ⁿ = 1/aⁿ. Например: 2⁻³ = 1/8.'],
+          ['Разность квадратов','a² − b² = (a − b)(a + b).']],
+ 'Геометрия':[['Сумма углов треугольника','В любом треугольнике сумма внутренних углов равна 180°.'],
+          ['Площадь треугольника','S = ½ · a · h, где a — основание, h — высота, проведённая к этому основанию.'],
+          ['Теорема синусов','a / sin α = b / sin β = c / sin γ = 2R, где R — радиус описанной окружности.'],
+          ['Касательная к окружности','Касательная перпендикулярна радиусу, проведённому в точку касания.']],
+ 'Физика':[['Второй закон Ньютона','F = m·a — сила равна массе, умноженной на ускорение.'],
+          ['Закон Ома','I = U / R — сила тока пропорциональна напряжению и обратно пропорциональна сопротивлению.'],
+          ['Кинетическая энергия','E = m·v² / 2 — энергия движения тела.'],
+          ['Формула плотности','ρ = m / V — плотность равна массе, делённой на объём.']],
+ 'Химия':[['Молярная масса','Численно равна относительной молекулярной массе вещества (г/моль). Пример: M(H₂O) = 18 г/моль.'],
+          ['Закон сохранения массы','Масса веществ, вступивших в реакцию, равна массе продуктов реакции.'],
+          ['Что такое валентность?','Способность атома образовывать определённое число химических связей.'],
+          ['Таблица Менделеева','Периодическая система химических элементов Д. И. Менделеева — упорядоченный по атомному номеру список элементов.']],
+ 'Биология':[['Что такое фотосинтез?','Процесс образования органических веществ из CO₂ и H₂O на свету с выделением кислорода.'],
+          ['Клетка','Минимальная структурная и функциональная единица всех живых организмов.'],
+          ['Что такое ДНК?','Дезоксирибонуклеиновая кислота — носитель генетической информации в клетке.'],
+          ['Митоз','Деление клетки, при котором из одной материнской клетки образуются две дочерние с тем же набором хромосом.']],
+ 'География':[['Сколько материков на Земле?','Шесть: Евразия, Африка, Северная Америка, Южная Америка, Австралия, Антарктида.'],
+          ['Самая длинная река мира','Нил (около 6650 км) — традиционно считается самой длинной, хотя спорят с Амазонкой.'],
+          ['Что такое климат?','Многолетний режим погоды, характерный для данной местности.']],
+ 'История':[['Когда началась Вторая мировая война?','1 сентября 1939 года — нападение Германии на Польшу.'],
+          ['Крещение Руси','988 год — князь Владимир Святославич принял христианство как государственную религию.'],
+          ['Кто такой Пётр I?','Русский царь (первый император), провёл масштабные реформы, основал Санкт-Петербург в 1703 году.']],
+ 'Обществознание':[['Что такое право?','Система общеобязательных норм поведения, установленных государством и охраняемых им.'],
+          ['Что такое государство?','Политическая организация общества с аппаратом управления и принуждения.'],
+          ['Конституция РФ','Основной закон России, принят 12 декабря 1993 года.']],
+ 'Русский язык':[['Что такое подлежащее?','Главный член предложения, обозначающий предмет речи; отвечает на вопросы «кто?», «что?».'],
+          ['Что такое сказуемое?','Главный член предложения, обозначающий действие подлежащего; отвечает на вопросы «что делает?» и др.'],
+          ['Когда не пишется слитно?','Когда без «не» слово не употребляется (ненастье) или слово можно заменить синонимом без «не» (немаленький = большой).']],
+ 'Литература':[['Кто написал «Войну и мир»?','Л. Н. Толстой — роман-эпопея о судьбах русского общества во время наполеоновских войн.'],
+          ['Кто такой Евгений Онегин?','Главный герой одноимённого романа А. С. Пушкина в стихах.'],
+          ['Кто написал «Мёртвые души»?','Н. В. Гоголь. Поэма о похождениях Чичикова, скупающего мёртвые души крестьян.']],
+ 'Английский язык':[['Present Simple — когда использовать?','Для регулярных, повторяющихся действий: I go to school every day.'],
+          ['Что такое артикль the?','Определённый артикль — указывает на конкретный предмет: the sun, the book on the table.'],
+          ['Past Simple','Простое прошедшее время: I played, she went. Образуется добавлением -ed (у правильных глаголов).']],
+ 'Информатика':[['Что такое алгоритм?','Конечная последовательность шагов для решения задачи.'],
+          ['Что такое бит?','Минимальная единица информации: 0 или 1. 8 бит = 1 байт.'],
+          ['Что такое цикл?','Конструкция программы, повторяющая блок команд, пока выполняется условие.']],
+ 'ОБЖ':[['Что делать при пожаре?','Позвонить 112 или 101, покинуть помещение, не пользоваться лифтом, дышать через мокрую ткань.'],
+          ['Что делать при землетрясении?','Спрятаться под крепкий стол или в дверной проём, держаться подальше от окон, после толчков эвакуироваться.']],
+};
+var fcIdx=0,fcFlipped=false,fcSubj='Математика';
+function renderFC(){
+  var b=document.getElementById('fcBar');b.innerHTML='';
+  Object.keys(FC).forEach(function(s){
+    var d=document.createElement('div');d.className='schip'+(s===fcSubj?' on':'');d.textContent=s;
+    d.onclick=function(){fcSubj=s;fcIdx=0;renderFC()};b.appendChild(d)});
+  var list=FC[fcSubj];
+  document.getElementById('fcProg').textContent='Карточка '+(fcIdx+1)+' из '+list.length+' • '+fcSubj;
+  document.getElementById('fcSide').textContent=fcFlipped?'Ответ':'Вопрос';
+  document.getElementById('fcQ').textContent=list[fcIdx][0];
+  var a=document.getElementById('fcA');
+  if(fcFlipped){a.style.display='block';a.textContent=list[fcIdx][1];document.getElementById('fcQ').style.display='none'}
+  else{a.style.display='none';document.getElementById('fcQ').style.display='block'}
+}
+function flipFC(){
+  if(!fcFlipped){P.flips++;save();updStats()}
+  fcFlipped=!fcFlipped;renderFC();
+}
+function nextFC(){fcFlipped=false;fcIdx=(fcIdx+1)%FC[fcSubj].length;renderFC()}
+function prevFC(){fcFlipped=false;fcIdx=(fcIdx-1+FC[fcSubj].length)%FC[fcSubj].length;renderFC()}
+
+/* ================= Quiz ================= */
+var QZ={
+ 'Математика':[['Сколько будет 7 × 8?',['54','56','64','48'],1],['Чему равен √64?',['6','7','8','9'],2],
+   ['Какая дробь больше: 3/4 или 2/3?',['2/3','3/4','равны','нельзя сравнить'],1],
+   ['Сколько градусов в прямом угле?',['90°','180°','45°','60°'],0],
+   ['Чему равно 15% от 200?',['25','30','35','20'],1]],
+ 'Алгебра':[['Чему равен дискриминант уравнения x²−4x+4=0?',['0','4','−4','16'],0],
+   ['Разложи на множители: x²−9',['(x−3)(x+3)','(x−9)(x+1)','x(x−9)','(x−3)²'],0],
+   ['Чему равно 2³?',['6','8','9','5'],1],
+   ['Если f(x)=3x+2, то f(4)=?',['10','14','12','16'],1]],
+ 'Геометрия':[['Сумма углов треугольника равна…',['90°','180°','270°','360°'],1],
+   ['Диагонали ромба…',['равны','перпендикулярны','параллельны','совпадают'],1],
+   ['Площадь круга с радиусом 3?',['6π','9π','12π','3π'],1]],
+ 'Физика':[['Единица силы?',['Джоуль','Ньютон','Ватт','Паскаль'],1],
+   ['Что измеряет амперметр?',['Напряжение','Сопротивление','Силу тока','Мощность'],2],
+   ['Скорость света в вакууме?',['300 км/с','3·10⁸ м/с','3·10⁵ м/с','300 м/с'],1]],
+ 'Химия':[['Химическая формула воды?',['CO₂','H₂O','NaCl','O₂'],1],
+   ['Какой газ мы выдыхаем больше всего?',['Кислород','Азот','Углекислый газ','Гелий'],1],
+   ['Fe — это…',['Фтор','Железо','Фосфор','Сера'],1]],
+ 'Биология':[['Орган, перекачивающий кровь?',['Печень','Лёгкие','Сердце','Почки'],2],
+   ['Фотосинтез происходит в…',['Митохондриях','Хлоропластах','Ядре','Рибосомах'],1],
+   ['Сколько хромосом у человека?',['23','46','48','44'],1]],
+ 'История':[['В каком году началась Великая Отечественная война?',['1939','1941','1945','1914'],1],
+   ['Первый президент России?',['Ельцин','Путин','Горбачёв','Медведев'],0],
+   ['Кто основал Санкт-Петербург?',['Пётр I','Иван Грозный','Екатерина II','Николай II'],0]],
+ 'Русский язык':[['Сколько падежей в русском языке?',['5','6','7','8'],1],
+   ['Какая часть речи — «быстро»?',['Прилагательное','Наречие','Глагол','Существительное'],1],
+   ['«Жи-ши» пиши с буквой…',['ы','и','а','е'],1]],
+ 'Информатика':[['1 байт — это…',['4 бита','8 бит','16 бит','1024 бита'],1],
+   ['Что делает команда print?',['Удаляет','Выводит на экран','Складывает','Останавливает'],1],
+   ['Двоичное число 101 = ?',['3','5','6','4'],1]],
+};
+var qzSubj='Математика',qzIdx=0,qzRight=0,qzAns=false,qzList=[];
+function renderQZ(){
+  var b=document.getElementById('qzBar');b.innerHTML='';
+  Object.keys(QZ).forEach(function(s){
+    var d=document.createElement('div');d.className='schip'+(s===qzSubj?' on':'');d.textContent=s;
+    d.onclick=function(){qzSubj=s;qzIdx=0;qzRight=0;qzAns=false;qzList=shuffle(QZ[qzSubj].slice());renderQZ()};b.appendChild(d)});
+  var card=document.getElementById('qzCard');
+  if(!qzList.length)qzList=shuffle(QZ[qzSubj].slice());
+  if(qzIdx>=qzList.length){
+    P.quizTotal+=qzList.length;P.quizRight+=qzRight;save();updStats();
+    card.innerHTML='<div class="quiz-res"><div class="big">'+qzRight+' / '+qzList.length+'</div><p>'+
+      (qzRight===qzList.length?'Идеально! 🎉':qzRight>=qzList.length/2?'Хороший результат!':'Есть куда расти — попробуй ещё раз!')+
+      '</p><button class="sol-btn" style="width:auto" onclick="qzIdx=0;qzRight=0;qzList=shuffle(QZ[qzSubj].slice());renderQZ()">Пройти ещё раз</button></div>';
+    return;
+  }
+  var q=qzList[qzIdx];
+  card.innerHTML='<div class="quiz-head"><div style="font-weight:700">'+qzSubj+' • вопрос '+(qzIdx+1)+' из '+qzList.length+'</div>'+
+    '<div style="color:var(--muted);font-size:13px">Правильных: '+qzRight+'</div></div>'+
+    '<div class="quiz-prog"><i style="width:'+((qzIdx)/qzList.length*100)+'%"></i></div>'+
+    '<div class="quiz-q">'+q[0]+'</div>'+
+    q[1].map(function(o,i){return '<button class="quiz-opt" onclick="answer('+i+',this)">'+o+'</button>'}).join('')+
+    '<div id="qzFb" style="margin-top:8px;font-weight:600;min-height:22px"></div>';
+  qzAns=false;
+}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function answer(i,btn){
+  if(qzAns)return;qzAns=true;
+  var q=qzList[qzIdx],ok=i===q[2];
+  var btns=document.querySelectorAll('.quiz-opt');
+  btns[q[2]].classList.add('ok');
+  if(!ok)btn.classList.add('no');
+  if(ok)qzRight++;
+  document.getElementById('qzFb').textContent=ok?'✓ Верно!':'✗ Правильный ответ: '+q[1][q[2]];
+  document.getElementById('qzFb').style.color=ok?'var(--ok)':'var(--err)';
+  setTimeout(function(){qzIdx++;renderQZ()},1400);
+}
+
+/* ================= Stats ================= */
+function updStats(){
+  document.getElementById('statQ').textContent=P.quizTotal;
+  document.getElementById('statC').textContent=(P.quizTotal?Math.round(P.quizRight/P.quizTotal*100):0)+'%';
+  document.getElementById('statF').textContent=P.flips;
+}
+
+/* ================= Init ================= */
+load();
+if(!P.user){
+  var lu=localStorage.getItem('lastUser');
+  if(lu&&localStorage.getItem('acc_'+lu)!==null)P.user=lu,save();
+}
+IS_GUEST=!P.user;
+if(P.user){
+  document.getElementById('login').style.display='none';
+  document.getElementById('uava').textContent=P.user[0].toUpperCase();
+  document.getElementById('uname').textContent=P.user;
+  document.getElementById('setName').value=P.user;
+  document.getElementById('setGrade').value=P.grade;
+  document.getElementById('setDetail').value=P.detail;
+  document.getElementById('setKey').value=P.key;
+  document.querySelectorAll('.api-p').forEach(function(el){if(el.dataset.p===P.prov)el.classList.add('on')});
+}
+function pickProv(el){document.querySelectorAll('.api-p').forEach(function(x){x.classList.remove('on')});el.classList.add('on');P.prov=el.dataset.p;save()}
+renderSubj();
+pushMsg('b','Привет'+(P.user?', '+P.user:'')+'! 👋 Я — Умный Наставник.\nВыбери предмет сверху и задай мне любой вопрос из школьной программы: объясню тему, помогу решить задачу или подготовлю к контрольной.\nПодсказка: в «Настройках» можно добавить бесплатный ИИ-ключ — тогда я буду отвечать подробнее.');
+renderGeo();renderConv();renderFC();renderQZ();updStats();
+</script>
+</body>
+</html>
